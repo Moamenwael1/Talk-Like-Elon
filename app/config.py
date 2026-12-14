@@ -3,7 +3,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-HF_REPO_ID = "moamen100/elon-llama-3b-gguf"
+HF_REPO_ID = "moamen100/Llama-3.2-3B-Talk-Like-Elon-GGUF"
 GGUF_FILENAME = "elon-llama-3b.Q4_K_M.gguf"
 BASE_MODEL = "unsloth/Llama-3.2-3B-Instruct"
 QUANTIZATION = "Q4_K_M"
