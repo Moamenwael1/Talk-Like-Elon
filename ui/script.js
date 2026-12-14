@@ -1,3 +1,5 @@
+const API_URL = window.location.origin;
+
 const chat = document.getElementById("chat");
 const form = document.getElementById("chat-form");
 const question = document.getElementById("question");
@@ -7,15 +9,15 @@ const status = document.getElementById("status");
 
 async function checkHealth() {
     try {
-        const response = await fetch("/health");
+        const response = await fetch(`${API_URL}/health`);
         if (!response.ok) throw new Error("Unavailable");
 
         const data = await response.json();
 
-        status.textContent = data.model_loaded
+        status.textContent = (data.status === "ok")
             ? "Online" : "Not ready";
 
-        status.className = data.model_loaded
+        status.className = (data.status === "ok")
             ? "online" : "offline";
     } catch {
         status.textContent = "Offline";
@@ -61,7 +63,7 @@ form.addEventListener("submit", async (event) => {
     );
 
     try {
-        const response = await fetch("/chat", {
+        const response = await fetch(`${API_URL}/chat`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"

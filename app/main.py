@@ -3,13 +3,18 @@ from threading import Lock
 from time import perf_counter
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, field_validator
 from huggingface_hub import hf_hub_download
 from llama_cpp import Llama
 
 from app.config import (
+    BASE_DIR,
     HF_REPO_ID,
-    MODEL_FILENAME,
+    GGUF_FILENAME,
+    BASE_MODEL,
+    QUANTIZATION,
     MODEL_DIR,
     N_CTX,
     N_THREADS,
@@ -31,19 +36,22 @@ async def lifespan(app: FastAPI):
 
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
-    print("Downloading model from Hugging Face...")
+    local_path = MODEL_DIR / GGUF_FILENAME
 
-    model_path = hf_hub_download(
-        repo_id=HF_REPO_ID,
-        filename=MODEL_FILENAME,
-        local_dir=str(MODEL_DIR),
-        token=False,
-    )
+    if not local_path.is_file():
+        print("Downloading model from Hugging Face")
 
-    print("Loading model on CPU...")
+        local_path = hf_hub_download(
+            repo_id=HF_REPO_ID,
+            filename=GGUF_FILENAME,
+            local_dir=str(MODEL_DIR),
+            token=False,
+        )
+
+    print("Loading model on CPU")
 
     model = Llama(
-        model_path=model_path,
+        model_path=str(local_path),
         n_ctx=N_CTX,
         n_threads=N_THREADS,
         n_gpu_layers=N_GPU_LAYERS,
@@ -53,38 +61,66 @@ async def lifespan(app: FastAPI):
 
     print("Model loaded successfully")
 
-    yield
-
-    if model is not None:
-        model.close()
-        model = None
+    try:
+        yield
+    finally:
+        if model is not None:
+            model.close()
+            model = None
 
 
 app = FastAPI(
     title="Talk Like Elon API",
-    description="Fine-tuned Llama 3.2 3B GGUF chatbot",
+    description="Fine-tuned Llama 3.2 3B Q4_K_M",
     version="1.0.0",
     lifespan=lifespan,
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 class ChatRequest(BaseModel):
-    question: str = Field(min_length=1, max_length=2000)
+
+    question: str = Field(
+        min_length=1,
+        max_length=2000,
+        strict=True,
+    )
+
     max_new_tokens: int = Field(
         default=DEFAULT_MAX_TOKENS,
         ge=1,
         le=512,
+        strict=True,
     )
+
     temperature: float = Field(
         default=DEFAULT_TEMPERATURE,
-        ge=0.0,
-        le=2.0,
+        ge=0,
+        le=1.5,
+        strict=True,
     )
+
     seed: int = Field(
         default=DEFAULT_SEED,
-        ge=0,
-        le=2147483647,
+        strict=True,
     )
+
+    @field_validator("question")
+    @classmethod
+    def validate_question(cls, value):
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Question cannot be empty")
+
+        return value
 
 
 class ChatResponse(BaseModel):
@@ -96,21 +132,25 @@ class ChatResponse(BaseModel):
 def root():
     return {
         "message": "Talk Like Elon API",
-        "documentation": "/docs",
+        "docs": "/docs",
+        "interface": "/ui/",
     }
 
 
 @app.get("/health")
 def health():
+
+    if model is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Model not ready",
+        )
+
     return {
-        "status": "ok" if model is not None else "not_ready",
-        "model_loaded": model is not None,
-        "model": MODEL_FILENAME,
-        "repository": HF_REPO_ID,
-        "device": "CPU",
-        "quantization": "Q4_K_M",
-        "context_size": N_CTX,
-        "threads": N_THREADS,
+        "status": "ok",
+        "model": HF_REPO_ID,
+        "base_model": BASE_MODEL,
+        "quantization": QUANTIZATION,
     }
 
 
@@ -120,19 +160,12 @@ def chat(request: ChatRequest):
     if model is None:
         raise HTTPException(
             status_code=503,
-            detail="Model is not loaded",
-        )
-
-    question = request.question.strip()
-
-    if not question:
-        raise HTTPException(
-            status_code=422,
-            detail="Question cannot be empty",
+            detail="Model not loaded",
         )
 
     try:
         with model_lock:
+
             start = perf_counter()
 
             output = model.create_chat_completion(
@@ -143,16 +176,18 @@ def chat(request: ChatRequest):
                     },
                     {
                         "role": "user",
-                        "content": question,
+                        "content": request.question,
                     },
                 ],
                 max_tokens=request.max_new_tokens,
                 temperature=request.temperature,
-                seed=request.seed,
+                seed=request.seed % (2**32 - 1),
                 repeat_penalty=REPEAT_PENALTY,
             )
 
-            latency_ms = (perf_counter() - start) * 1000
+            latency_ms = (
+                perf_counter() - start
+            ) * 1000
 
         answer = output["choices"][0]["message"]["content"]
 
@@ -174,13 +209,11 @@ def chat(request: ChatRequest):
         ) from error
 
 
-from fastapi.staticfiles import StaticFiles
-from pathlib import Path
-
-UI_DIR = Path(__file__).resolve().parent.parent / "ui"
-
 app.mount(
     "/ui",
-    StaticFiles(directory=str(UI_DIR), html=True),
+    StaticFiles(
+        directory=str(BASE_DIR / "ui"),
+        html=True,
+    ),
     name="ui",
 )
