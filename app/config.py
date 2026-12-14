@@ -1,1 +1,23 @@
-# Project configuration
+import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+HF_REPO_ID = "moamen100/elon-llama-3b-gguf"
+MODEL_FILENAME = "elon-llama-3b.Q4_K_M.gguf"
+
+MODEL_DIR = BASE_DIR / "models"
+
+N_CTX = 2048
+N_THREADS = min(2, os.cpu_count() or 1)
+N_GPU_LAYERS = 0
+
+DEFAULT_MAX_TOKENS = 128
+DEFAULT_TEMPERATURE = 0.0
+DEFAULT_SEED = 42
+REPEAT_PENALTY = 1.15
+
+SYSTEM_PROMPT = (
+    "Respond in a style inspired by Elon Musk. "
+    "You are an AI simulation, not the real Elon Musk."
+)
