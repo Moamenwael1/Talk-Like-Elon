@@ -1,0 +1,168 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #101114;
+    color: #f5f5f5;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 950px;
+    margin: auto;
+    padding: 24px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #333;
+    padding-bottom: 18px;
+    gap: 12px;
+}
+
+h1 {
+    margin: 0;
+    font-size: 28px;
+}
+
+header p {
+    color: #999;
+    font-size: 13px;
+}
+
+#status {
+    padding: 8px 14px;
+    border-radius: 20px;
+    background: #292b32;
+    font-size: 13px;
+}
+
+.online {
+    color: #4ade80;
+}
+
+.offline {
+    color: #f87171;
+}
+
+#chat {
+    flex: 1;
+    height: 55vh;
+    min-height: 300px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 0;
+    gap: 16px;
+}
+
+.message {
+    max-width: 85%;
+    padding: 15px 18px;
+    border-radius: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.assistant {
+    align-self: flex-start;
+    background: #202228;
+}
+
+.user {
+    align-self: flex-end;
+    background: #294371;
+}
+
+.error {
+    background: #482525;
+    color: #ffb4b4;
+}
+
+.latency {
+    display: block;
+    margin-top: 10px;
+    font-size: 12px;
+    color: #9ca3af;
+}
+
+.settings {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding: 16px 0;
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+    color: #aaa;
+}
+
+input {
+    width: 100%;
+    background: #202228;
+    color: white;
+    border: 1px solid #383a44;
+    border-radius: 9px;
+    padding: 12px;
+    font-size: 15px;
+}
+
+#chat-form {
+    display: flex;
+    gap: 10px;
+}
+
+button {
+    background: #3568db;
+    color: white;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#clear {
+    background: #33353c;
+}
+
+footer {
+    text-align: center;
+    color: #888;
+    padding: 18px 0;
+    font-size: 12px;
+}
+
+@media (max-width: 600px) {
+    .container {
+        padding: 14px;
+    }
+
+    h1 {
+        font-size: 22px;
+    }
+
+    .message {
+        max-width: 95%;
+    }
+
+    button {
+        padding: 10px;
+    }
+}
