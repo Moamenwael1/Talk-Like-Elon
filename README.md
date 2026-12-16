@@ -271,5 +271,4 @@ available in the Hugging Face repository.
 - FastAPI
 - GitHub Codespaces
 
-Developed as part of a university LLM
-fine-tuning and deployment project.
+
